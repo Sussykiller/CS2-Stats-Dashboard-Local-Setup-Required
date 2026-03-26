@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CS2 Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0a0e14; color: #c9d1d9; min-height: 100vh; padding: 24px; }
+  h1 { font-size: 22px; font-weight: 500; color: #e6edf3; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #8b949e; margin-bottom: 24px; }
+  .setup-card { background: #161b22; border: 0.5px solid #30363d; border-radius: 12px; padding: 24px; max-width: 480px; margin: 60px auto; }
+  .setup-card h2 { font-size: 16px; font-weight: 500; color: #e6edf3; margin-bottom: 16px; }
+  label { font-size: 13px; color: #8b949e; display: block; margin-bottom: 6px; }
+  input[type=text] { width: 100%; background: #0d1117; border: 0.5px solid #30363d; border-radius: 8px; padding: 10px 12px; color: #e6edf3; font-size: 14px; margin-bottom: 14px; outline: none; }
+  input[type=text]:focus { border-color: #f0b132; }
+  button { background: #f0b132; color: #0a0e14; border: none; border-radius: 8px; padding: 10px 20px; font-size: 14px; font-weight: 500; cursor: pointer; width: 100%; }
+  button:hover { background: #d99e2a; }
+  .error { font-size: 13px; color: #f85149; margin-top: 10px; }
+  #dashboard { display: none; }
+  .profile { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+  .avatar { width: 56px; height: 56px; border-radius: 50%; border: 2px solid #f0b132; }
+  .profile-name { font-size: 20px; font-weight: 500; color: #e6edf3; }
+  .profile-sub { font-size: 13px; color: #8b949e; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .stat-card { background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 16px; }
+  .stat-label { font-size: 12px; color: #8b949e; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stat-value { font-size: 26px; font-weight: 500; color: #f0b132; }
+  .stat-sub { font-size: 12px; color: #8b949e; margin-top: 4px; }
+  .section-title { font-size: 14px; font-weight: 500; color: #8b949e; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+  .matches-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .matches-table th { text-align: left; padding: 8px 12px; color: #8b949e; border-bottom: 0.5px solid #30363d; font-weight: 400; }
+  .matches-table td { padding: 10px 12px; border-bottom: 0.5px solid #1c2128; color: #c9d1d9; }
+  .matches-table tr:last-child td { border-bottom: none; }
+  .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .refresh-btn { background: transparent; color: #8b949e; border: 0.5px solid #30363d; border-radius: 8px; padding: 7px 14px; font-size: 13px; cursor: pointer; width: auto; }
+  .refresh-btn:hover { background: #161b22; color: #e6edf3; }
+  .loading { text-align: center; padding: 40px; color: #8b949e; font-size: 14px; }
+  .matches-wrap { background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 0 4px; }
+  .notice { font-size: 12px; color: #8b949e; background: #161b22; border: 0.5px solid #30363d; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; }
+  a.logout { font-size: 12px; color: #8b949e; cursor: pointer; text-decoration: underline; }
+  .badge-st { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 500; background: #1a2a3a; color: #4a9eff; margin-right: 4px; vertical-align: middle; }
+  .badge-wear { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; background: #1e2a1e; color: #8b949e; vertical-align: middle; }
+  .inv-value-bar { display: flex; align-items: center; gap: 10px; background: #161b22; border: 0.5px solid #30363d; border-radius: 10px; padding: 16px 20px; margin-bottom: 16px; }
+  .inv-total { font-size: 28px; font-weight: 500; color: #f0b132; }
+  .inv-total-label { font-size: 13px; color: #8b949e; }
+  .inv-count { font-size: 13px; color: #8b949e; margin-left: auto; }
+  .price-cell { color: #3fb950; }
+  .price-na { color: #8b949e; font-style: italic; }
+  .skin-name { color: #e6edf3; }
+</style>
+</head>
+<body>
+
+<div id="setup" class="setup-card">
+  <h2>CS2 Stats Dashboard</h2>
+  <p style="font-size:13px;color:#8b949e;margin-bottom:20px;">Enter your Steam credentials to load your CS2 stats. Nothing is sent anywhere — all requests go directly from your browser to Steam.</p>
+  <label>Steam API Key</label>
+  <input type="text" id="apiKey" placeholder="XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX">
+  <label>Steam ID (64-bit)</label>
+  <input type="text" id="steamId" placeholder="76561198XXXXXXXXX">
+  <p style="font-size:11px;color:#8b949e;margin-bottom:14px;">Find your SteamID64 at <a href="https://steamid.io" style="color:#f0b132;" target="_blank">steamid.io</a></p>
+  <button onclick="loadStats()">Load Stats</button>
+  <div id="err" class="error"></div>
+</div>
+
+<div id="dashboard">
+  <div class="top-bar">
+    <div>
+      <h1>CS2 Dashboard</h1>
+      <div class="subtitle">Counter-Strike 2 — Live stats via Steam API</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;">
+      <a class="logout" onclick="logout()">Change account</a>
+      <button class="refresh-btn" onclick="loadStats(true)">Refresh</button>
+    </div>
+  </div>
+
+  <div id="loading" class="loading">Loading stats...</div>
+  <div id="content" style="display:none;">
+    <div class="profile">
+      <img id="avatar" class="avatar" src="" alt="">
+      <div>
+        <div class="profile-name" id="playerName">—</div>
+        <div class="profile-sub" id="playerSub">Steam profile</div>
+      </div>
+    </div>
+
+    <div class="notice">Note: Steam's CS2 stats API returns lifetime totals only — per-match history is not available via Steam's public API.</div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">K/D Ratio</div><div class="stat-value" id="kd">—</div><div class="stat-sub" id="kdSub">Kills / Deaths</div></div>
+      <div class="stat-card"><div class="stat-label">Headshot %</div><div class="stat-value" id="hs">—</div><div class="stat-sub" id="hsSub">of total kills</div></div>
+      <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value" id="wr">—</div><div class="stat-sub" id="wrSub">Wins / Rounds played</div></div>
+      <div class="stat-card"><div class="stat-label">Total Wins</div><div class="stat-value" id="wins">—</div><div class="stat-sub">matches won</div></div>
+      <div class="stat-card"><div class="stat-label">Total Kills</div><div class="stat-value" id="kills">—</div><div class="stat-sub">lifetime</div></div>
+      <div class="stat-card"><div class="stat-label">Accuracy</div><div class="stat-value" id="acc">—</div><div class="stat-sub">shots hit / fired</div></div>
+    </div>
+
+    <div class="section-title">Top Maps by Wins</div>
+    <div class="matches-wrap" style="margin-bottom:28px;">
+      <table class="matches-table">
+        <thead><tr><th>Map</th><th>Wins</th><th>Rounds</th></tr></thead>
+        <tbody id="mapsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Top Weapons by Kills</div>
+    <div class="matches-wrap" style="margin-bottom:28px;">
+      <table class="matches-table">
+        <thead><tr><th>Weapon</th><th>Kills</th><th>Shots Fired</th><th>Accuracy</th></tr></thead>
+        <tbody id="weaponsBody"></tbody>
+      </table>
+    </div>
+
+    <div class="section-title">Inventory</div>
+    <div class="inv-value-bar">
+      <div>
+        <div class="stat-label" style="margin-bottom:4px;">Estimated Value</div>
+        <span class="inv-total" id="invTotal">—</span>
+        <span class="inv-total-label">USD</span>
+      </div>
+      <span class="inv-count" id="invCount"></span>
+    </div>
+    <div class="notice">Prices are fetched one by one from the Steam Market — sorted by value once all prices load. Make sure your Steam inventory is set to public.</div>
+    <div class="matches-wrap">
+      <table class="matches-table">
+        <thead><tr><th>Skin</th><th>Wear</th><th>Market Price</th></tr></thead>
+        <tbody id="invBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const PROXY = '/steam?url=';
+const WEAPON_TYPES = ['CSGO_Type_Rifle','CSGO_Type_Pistol','CSGO_Type_Knife','CSGO_Type_SMG','CSGO_Type_Shotgun','CSGO_Type_Sniper','CSGO_Type_Machinegun','Type_Hands'];
+
+function save(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+
+window.onload = () => {
+  const k=load('cs2_key'), s=load('cs2_sid');
+  if(k&&s){document.getElementById('apiKey').value=k;document.getElementById('steamId').value=s;loadStats();}
+};
+
+function logout(){
+  try{localStorage.removeItem('cs2_key');localStorage.removeItem('cs2_sid');}catch(e){}
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('setup').style.display='block';
+  document.getElementById('err').textContent='';
+}
+
+function parseWear(tags){
+  if(!tags)return'';
+  const t=tags.find(x=>x.category==='Exterior');
+  return t?t.localized_tag_name:'';
+}
+
+function isStatTrak(name){return!!(name&&name.includes('StatTrak'));}
+
+function extractSkins(descriptions, assets){
+  if(!descriptions||!descriptions.length)return[];
+  const descMap={};
+  descriptions.forEach(d=>{descMap[d.classid]=d;});
+  const results=[];
+  const list=(assets&&assets.length)?assets:descriptions;
+  list.forEach(item=>{
+    const d=(assets&&assets.length)?descMap[item.classid]:item;
+    if(!d)return;
+    const tags=d.tags||[];
+    const isWeapon=tags.some(t=>t.category==='Type'&&WEAPON_TYPES.includes(t.internal_name));
+    if(!isWeapon)return;
+    results.push({
+      name:d.market_hash_name||d.name||'Unknown',
+      wear:parseWear(tags),
+      stattrak:isStatTrak(d.name)||isStatTrak(d.market_hash_name),
+      market_hash_name:d.market_hash_name
+    });
+  });
+  return results;
+}
+
+function renderInvRow(s){
+  return '<tr><td class="skin-name">'+(s.stattrak?'<span class="badge-st">ST</span>':'')+s.name+'</td>'+
+    '<td><span class="badge-wear">'+(s.wear||'—')+'</span></td>'+
+    '<td class="'+(s.price!==null&&s.price!==undefined?'price-cell':'price-na')+'">'+(s.price!==null&&s.price!==undefined?'$'+s.price.toFixed(2):'N/A')+'</td></tr>';
+}
+
+async function fetchPrice(mhn){
+  try{
+    const url='https://steamcommunity.com/market/priceoverview/?appid=730&currency=1&market_hash_name='+encodeURIComponent(mhn);
+    const res=await fetch(PROXY+encodeURIComponent(url));
+    const data=await res.json();
+    if(data.success&&data.lowest_price)return parseFloat(data.lowest_price.replace(/[^0-9.]/g,''))||null;
+  }catch(e){}
+  return null;
+}
+
+async function loadInventory(sid){
+  const invBody=document.getElementById('invBody');
+  invBody.innerHTML='<tr><td colspan="3" style="color:#8b949e;padding:16px;font-style:italic;">Loading inventory...</td></tr>';
+  try{
+    const url='https://steamcommunity.com/inventory/'+sid+'/730/2?l=english&count=500';
+    const res=await fetch(PROXY+encodeURIComponent(url));
+    const data=await res.json();
+    if(!data||data.success===false){
+      invBody.innerHTML='<tr><td colspan="3" style="color:#8b949e;padding:16px;">Inventory is private or empty. Set your Steam inventory to public.</td></tr>';
+      return;
+    }
+    const skins=extractSkins(data.descriptions||[], data.assets||[]);
+    if(!skins.length){
+      invBody.innerHTML='<tr><td colspan="3" style="color:#8b949e;padding:16px;">No weapon skins found in inventory.</td></tr>';
+      document.getElementById('invCount').textContent='0 skins';
+      return;
+    }
+    document.getElementById('invCount').textContent=skins.length+' skin'+(skins.length!==1?'s':'');
+
+    // show skins immediately while prices load
+    const withPrices=skins.map(s=>Object.assign({},s,{price:undefined}));
+    invBody.innerHTML=withPrices.map((s,i)=>
+      '<tr id="irow-'+i+'"><td class="skin-name">'+(s.stattrak?'<span class="badge-st">ST</span>':'')+s.name+'</td>'+
+      '<td><span class="badge-wear">'+(s.wear||'—')+'</span></td>'+
+      '<td style="color:#8b949e;font-style:italic;">fetching...</td></tr>'
+    ).join('');
+
+    let total=0;
+    for(let i=0;i<skins.length;i++){
+      const price=await fetchPrice(skins[i].market_hash_name);
+      withPrices[i].price=price;
+      if(price!==null){total+=price;}
+      document.getElementById('invTotal').textContent='$'+total.toFixed(2);
+      // re-render sorted by price descending after each fetch
+      const sorted=[...withPrices].sort((a,b)=>{
+        const pa=a.price!==undefined&&a.price!==null?a.price:-1;
+        const pb=b.price!==undefined&&b.price!==null?b.price:-1;
+        return pb-pa;
+      });
+      invBody.innerHTML=sorted.map(s=>renderInvRow(s)).join('');
+      await new Promise(r=>setTimeout(r,1200));
+    }
+  }catch(e){
+    invBody.innerHTML='<tr><td colspan="3" style="color:#f85149;padding:16px;">Failed to load inventory: '+e.message+'</td></tr>';
+  }
+}
+
+async function loadStats(isRefresh){
+  const key=document.getElementById('apiKey').value.trim();
+  const sid=document.getElementById('steamId').value.trim();
+  const errEl=document.getElementById('err');
+  errEl.textContent='';
+  if(!key||!sid){errEl.textContent='Please enter both your API key and Steam ID.';return;}
+  save('cs2_key',key);save('cs2_sid',sid);
+  document.getElementById('setup').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+  document.getElementById('loading').style.display='block';
+  document.getElementById('content').style.display='none';
+  try{
+    const [statsRes,profileRes]=await Promise.all([
+      fetch(PROXY+encodeURIComponent('https://api.steampowered.com/ISteamUserStats/GetUserStatsForGame/v0002/?appid=730&key='+key+'&steamid='+sid)),
+      fetch(PROXY+encodeURIComponent('https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v0002/?key='+key+'&steamids='+sid))
+    ]);
+    const statsData=await statsRes.json();
+    const profileData=await profileRes.json();
+    if(statsData.playerstats&&statsData.playerstats.error)throw new Error(statsData.playerstats.error);
+    if(!statsData.playerstats||!statsData.playerstats.stats)throw new Error('No stats found. Make sure your Steam profile and game details are public.');
+    const player=profileData.response&&profileData.response.players&&profileData.response.players[0];
+    if(player){
+      document.getElementById('avatar').src=player.avatarfull;
+      document.getElementById('playerName').textContent=player.personaname;
+      document.getElementById('playerSub').textContent='SteamID: '+sid;
+    }
+    const stats={};
+    statsData.playerstats.stats.forEach(s=>{stats[s.name]=s.value;});
+    const kills=stats['total_kills']||0;
+    const deaths=stats['total_deaths']||1;
+    const hs=stats['total_kills_headshot']||0;
+    const wins=stats['total_wins']||0;
+    const rounds=stats['total_rounds_played']||1;
+    const shotsFired=stats['total_shots_fired']||1;
+    const shotsHit=stats['total_shots_hit']||0;
+    document.getElementById('kd').textContent=(kills/deaths).toFixed(2);
+    document.getElementById('kdSub').textContent=kills.toLocaleString()+' kills / '+deaths.toLocaleString()+' deaths';
+    document.getElementById('hs').textContent=Math.round(hs/Math.max(kills,1)*100)+'%';
+    document.getElementById('hsSub').textContent=hs.toLocaleString()+' headshot kills';
+    document.getElementById('wr').textContent=Math.round(wins/rounds*100)+'%';
+    document.getElementById('wrSub').textContent=wins.toLocaleString()+' wins / '+rounds.toLocaleString()+' rounds';
+    document.getElementById('wins').textContent=wins.toLocaleString();
+    document.getElementById('kills').textContent=kills.toLocaleString();
+    document.getElementById('acc').textContent=Math.round(shotsHit/shotsFired*100)+'%';
+    const maps=['de_dust2','de_mirage','de_inferno','de_nuke','de_overpass','de_vertigo','de_ancient','de_anubis'];
+    const mapRows=maps.map(m=>({name:m.replace('de_','').replace(/^\w/,c=>c.toUpperCase()),wins:stats['total_wins_map_'+m]||0,rounds:stats['total_rounds_map_'+m]||0})).filter(r=>r.rounds>0).sort((a,b)=>b.wins-a.wins);
+    document.getElementById('mapsBody').innerHTML=mapRows.slice(0,6).map(r=>'<tr><td>'+r.name+'</td><td>'+r.wins.toLocaleString()+'</td><td>'+r.rounds.toLocaleString()+'</td></tr>').join('')||'<tr><td colspan="3" style="color:#8b949e;padding:16px;">No map data found</td></tr>';
+    const weapons=['ak47','m4a1','awp','deagle','glock','usp_silencer','hkp2000','p250','fiveseven','tec9','cz75a','revolver','nova','xm1014','mag7','sawedoff','m249','negev','mp9','mac10','mp5sd','ump45','p90','bizon','famas','galil','sg556','aug','scar20','g3sg1','ssg08'];
+    const wpRows=weapons.map(w=>({name:w.replace(/_/g,' ').replace(/^\w/,c=>c.toUpperCase()),kills:stats['total_kills_'+w]||0,shots:stats['total_shots_'+w]||0,hits:stats['total_hits_'+w]||0})).filter(r=>r.kills>0).sort((a,b)=>b.kills-a.kills);
+    document.getElementById('weaponsBody').innerHTML=wpRows.slice(0,8).map(r=>'<tr><td>'+r.name+'</td><td>'+r.kills.toLocaleString()+'</td><td>'+r.shots.toLocaleString()+'</td><td>'+(r.shots>0?Math.round(r.hits/r.shots*100)+'%':'—')+'</td></tr>').join('')||'<tr><td colspan="4" style="color:#8b949e;padding:16px;">No weapon data found</td></tr>';
+    document.getElementById('loading').style.display='none';
+    document.getElementById('content').style.display='block';
+    loadInventory(sid);
+  }catch(e){
+    document.getElementById('loading').style.display='none';
+    document.getElementById('dashboard').style.display='none';
+    document.getElementById('setup').style.display='block';
+    errEl.textContent='Error: '+(e.message||'Could not load stats. Check your API key, Steam ID, and make sure your profile is set to public.');
+  }
+}
+</script>
+</body>
+</html>
